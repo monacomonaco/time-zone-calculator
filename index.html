@@ -1,0 +1,698 @@
+<meta charset="utf-8">
+<title>Time Zone Calculator</title>
+<style>
+  /* ---------------------------------------------------------------
+     Tokens
+  --------------------------------------------------------------- */
+  :root {
+    --bg: #0d1214;
+    --panel: #141b1e;
+    --panel-2: #1a2226;
+    --line: #2a3438;
+    --text: #e9edee;
+    --text-dim: #8fa0a5;
+    --brass: #d1a054;
+    --brass-strong: #eec27c;
+    --good: #5fb488;
+    --bad: #e2705f;
+    --focus: #eec27c;
+    --shadow: 0 20px 50px -25px rgba(0,0,0,0.6);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #eef1ef;
+      --panel: #ffffff;
+      --panel-2: #f4f7f5;
+      --line: #d7dfdc;
+      --text: #16201f;
+      --text-dim: #5c6c6a;
+      --brass: #8a5f22;
+      --brass-strong: #6d4a19;
+      --good: #2f8a5f;
+      --bad: #b8503f;
+      --shadow: 0 20px 45px -28px rgba(20,30,28,0.25);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1214; --panel: #141b1e; --panel-2: #1a2226; --line: #2a3438;
+    --text: #e9edee; --text-dim: #8fa0a5; --brass: #d1a054; --brass-strong: #eec27c;
+    --good: #5fb488; --bad: #e2705f; --shadow: 0 20px 50px -25px rgba(0,0,0,0.6);
+  }
+  :root[data-theme="light"] {
+    --bg: #eef1ef; --panel: #ffffff; --panel-2: #f4f7f5; --line: #d7dfdc;
+    --text: #16201f; --text-dim: #5c6c6a; --brass: #8a5f22; --brass-strong: #6d4a19;
+    --good: #2f8a5f; --bad: #b8503f; --shadow: 0 20px 45px -28px rgba(20,30,28,0.25);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+  }
+  .app { max-width: 980px; margin: 0 auto; padding: 40px 20px 64px; }
+
+  /* ---------------------------------------------------------------
+     Header
+  --------------------------------------------------------------- */
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 0.72rem;
+    color: var(--brass);
+    font-weight: 700;
+    margin: 0 0 10px;
+  }
+  h1 {
+    font-size: clamp(1.6rem, 3vw, 2.15rem);
+    margin: 0 0 10px;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  .sub {
+    color: var(--text-dim);
+    max-width: 56ch;
+    margin: 0 0 32px;
+    font-size: 0.98rem;
+  }
+
+  /* ---------------------------------------------------------------
+     Layout
+  --------------------------------------------------------------- */
+  .console {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  @media (min-width: 860px) {
+    .console {
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        "input result"
+        "op    result";
+      align-items: start;
+    }
+    .panel-input { grid-area: input; }
+    .panel-op { grid-area: op; }
+    .panel-result { grid-area: result; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 22px 24px;
+    box-shadow: var(--shadow);
+  }
+  .panel-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin: 0 0 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-subtitle {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin: 0 0 10px;
+  }
+
+  /* ---------------------------------------------------------------
+     Fields
+  --------------------------------------------------------------- */
+  .field-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .field-row.two { grid-template-columns: 1.6fr 1fr; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field label {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  select, input[type="number"], input[type="date"] {
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 7px;
+    padding: 9px 10px;
+    width: 100%;
+    min-width: 0;
+  }
+  select:focus-visible, input:focus-visible, button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .segmented {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    overflow: hidden;
+    width: 100%;
+  }
+  .segmented button {
+    flex: 1;
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.85rem;
+    background: var(--panel-2);
+    color: var(--text-dim);
+    border: none;
+    padding: 9px 8px;
+    cursor: pointer;
+    border-right: 1px solid var(--line);
+  }
+  .segmented button:last-child { border-right: none; }
+  .segmented button.active {
+    background: var(--brass);
+    color: #1a1305;
+  }
+  @media (prefers-color-scheme: light) {
+    .segmented button.active { color: #fff8ea; }
+  }
+  :root[data-theme="light"] .segmented button.active { color: #fff8ea; }
+  :root[data-theme="dark"] .segmented button.active { color: #1a1305; }
+
+  .link-btn {
+    background: none;
+    border: none;
+    color: var(--brass);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ---------------------------------------------------------------
+     Result readout
+  --------------------------------------------------------------- */
+  .readout {
+    background: repeating-linear-gradient(
+      var(--panel-2),
+      var(--panel-2) 3px,
+      var(--line) 3px,
+      var(--line) 4px
+    );
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px 16px;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .readout-time {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(2.1rem, 7vw, 2.8rem);
+    font-weight: 700;
+    color: var(--brass-strong);
+    letter-spacing: 0.02em;
+    transition: filter 0.15s ease;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .readout-time.pulse { animation: flap-pulse 0.35s ease; }
+  }
+  @keyframes flap-pulse {
+    0% { filter: brightness(1.9); }
+    100% { filter: brightness(1); }
+  }
+  .result-date { margin: 0 0 2px; font-size: 0.95rem; }
+  .result-zone { margin: 0 0 14px; color: var(--text-dim); font-size: 0.85rem; }
+  .dst-note {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--brass);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    color: var(--text);
+    margin: 0 0 18px;
+  }
+  .dst-note[hidden] { display: none; }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip {
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    border-radius: 999px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--brass);
+    border-color: var(--brass);
+    color: #1a1305;
+  }
+  :root[data-theme="dark"] .chip[aria-pressed="true"] { color: #1a1305; }
+  :root[data-theme="light"] .chip[aria-pressed="true"] { color: #fff8ea; }
+  @media (prefers-color-scheme: light) { .chip[aria-pressed="true"] { color: #fff8ea; } }
+
+  .also-list { display: flex; flex-direction: column; gap: 8px; }
+  .also-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.88rem;
+    padding: 8px 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .also-row .z-name { color: var(--text-dim); }
+  .also-row .z-time { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  .foot {
+    margin-top: 28px;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    max-width: 68ch;
+  }
+
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0,0,0,0); white-space: nowrap;
+  }
+</style>
+
+<div class="app">
+  <header>
+    <p class="eyebrow">Time Zone Calculator</p>
+    <h1>Add or subtract time across zones</h1>
+    <p class="sub">Set a base time and zone, apply an adjustment, and get an exact result — daylight saving transitions are handled automatically. Eastern Time is the default.</p>
+  </header>
+
+  <main class="console">
+    <section class="panel panel-input" aria-labelledby="input-heading">
+      <h2 id="input-heading" class="panel-title">Base time</h2>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="hour">Hour</label>
+          <select id="hour"></select>
+        </div>
+        <div class="field">
+          <label for="minute">Minute</label>
+          <input id="minute" type="number" min="0" max="59" value="30" inputmode="numeric" />
+        </div>
+        <div class="field">
+          <label id="period-label">Period</label>
+          <div class="segmented" id="ampm-toggle" role="group" aria-labelledby="period-label">
+            <button type="button" data-value="AM" class="active" aria-pressed="true">AM</button>
+            <button type="button" data-value="PM" aria-pressed="false">PM</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-row two">
+        <div class="field">
+          <label for="zone">Time zone</label>
+          <select id="zone"></select>
+        </div>
+        <div class="field">
+          <label for="date">Date</label>
+          <input id="date" type="date" />
+        </div>
+      </div>
+
+      <button type="button" class="link-btn" id="use-now">Use current time in this zone</button>
+    </section>
+
+    <section class="panel panel-op" aria-labelledby="op-heading">
+      <h2 id="op-heading" class="panel-title">Adjustment</h2>
+      <div class="segmented" id="op-toggle" role="group" aria-label="Operation" style="margin-bottom:14px;">
+        <button type="button" data-value="add" class="active" aria-pressed="true">Add</button>
+        <button type="button" data-value="subtract" aria-pressed="false">Subtract</button>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="days">Days</label>
+          <input id="days" type="number" min="0" value="0" inputmode="numeric" />
+        </div>
+        <div class="field">
+          <label for="hours">Hours</label>
+          <input id="hours" type="number" min="0" value="0" inputmode="numeric" />
+        </div>
+        <div class="field">
+          <label for="minutes">Minutes</label>
+          <input id="minutes" type="number" min="0" value="30" inputmode="numeric" />
+        </div>
+      </div>
+    </section>
+
+    <section class="panel panel-result" aria-labelledby="result-heading">
+      <h2 id="result-heading" class="panel-title">Result</h2>
+      <div class="readout" aria-live="polite">
+        <div class="readout-time" id="readout-time">—</div>
+      </div>
+      <p class="result-date" id="result-date"></p>
+      <p class="result-zone" id="result-zone"></p>
+      <p class="dst-note" id="dst-note" hidden></p>
+
+      <div class="also-block">
+        <p class="panel-subtitle">Also shown in</p>
+        <div class="chip-row" id="zone-chips"></div>
+        <div class="also-list" id="also-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Conversions use the browser's built-in Intl time zone database (IANA tz rules), so offsets and daylight saving changes are resolved for the exact date you enter — not assumed from today's rules.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------------------------------------------------------
+     Time zone data
+  --------------------------------------------------------------- */
+  var ZONES = [
+    ["America/New_York", "Eastern Time — New York"],
+    ["America/Chicago", "Central Time — Chicago"],
+    ["America/Denver", "Mountain Time — Denver"],
+    ["America/Los_Angeles", "Pacific Time — Los Angeles"],
+    ["America/Anchorage", "Alaska Time — Anchorage"],
+    ["Pacific/Honolulu", "Hawaii Time — Honolulu"],
+    ["America/Sao_Paulo", "Brasília Time — São Paulo"],
+    ["UTC", "Coordinated Universal Time — UTC"],
+    ["Europe/London", "UK Time — London"],
+    ["Europe/Paris", "Central European Time — Paris"],
+    ["Europe/Moscow", "Moscow Time"],
+    ["Africa/Cairo", "Eastern European Time — Cairo"],
+    ["Asia/Dubai", "Gulf Time — Dubai"],
+    ["Asia/Kolkata", "India Time — Mumbai / Delhi"],
+    ["Asia/Shanghai", "China Time — Shanghai"],
+    ["Asia/Tokyo", "Japan Time — Tokyo"],
+    ["Australia/Sydney", "Sydney"],
+    ["Pacific/Auckland", "Auckland"]
+  ];
+  var DEFAULT_ZONE = "America/New_York";
+  var CHIP_ZONES = ["America/Los_Angeles", "Europe/London", "Asia/Tokyo", "UTC"];
+
+  /* ---------------------------------------------------------------
+     Core conversion helpers (DST-safe, via Intl)
+  --------------------------------------------------------------- */
+
+  // Offset (in minutes, UTC minus local) of `timeZone` at the instant `utcDate`.
+  function zoneOffsetMinutes(timeZone, utcDate) {
+    var dtf = new Intl.DateTimeFormat("en-US", {
+      timeZone: timeZone,
+      hourCycle: "h23",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+    var parts = dtf.formatToParts(utcDate).reduce(function (acc, p) {
+      acc[p.type] = p.value;
+      return acc;
+    }, {});
+    var asUTC = Date.UTC(
+      parseInt(parts.year, 10),
+      parseInt(parts.month, 10) - 1,
+      parseInt(parts.day, 10),
+      parseInt(parts.hour, 10),
+      parseInt(parts.minute, 10),
+      parseInt(parts.second, 10)
+    );
+    return (asUTC - utcDate.getTime()) / 60000;
+  }
+
+  // Convert a wall-clock date/time that is meant to represent local time
+  // in `timeZone` into the correct UTC instant (Date object).
+  function zonedTimeToUtc(year, month, day, hour, minute, timeZone) {
+    var naiveUtc = Date.UTC(year, month, day, hour, minute, 0);
+    var guess = naiveUtc;
+    // Two passes converge even across a DST transition.
+    for (var i = 0; i < 2; i++) {
+      var offset = zoneOffsetMinutes(timeZone, new Date(guess));
+      guess = naiveUtc - offset * 60000;
+    }
+    return new Date(guess);
+  }
+
+  function formatTime(date, timeZone) {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: timeZone, hour: "numeric", minute: "2-digit", hour12: true
+    }).format(date);
+  }
+
+  function formatLongDate(date, timeZone) {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: timeZone, weekday: "long", year: "numeric", month: "long", day: "numeric"
+    }).format(date);
+  }
+
+  function formatZoneAbbr(date, timeZone) {
+    try {
+      var parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: timeZone, timeZoneName: "short"
+      }).formatToParts(date);
+      var part = parts.filter(function (p) { return p.type === "timeZoneName"; })[0];
+      return part ? part.value : timeZone;
+    } catch (e) {
+      return timeZone;
+    }
+  }
+
+  function formatUtcOffset(minutesUtcMinusLocal) {
+    // zoneOffsetMinutes returns UTC - local; UTC offset label is local - UTC.
+    var offset = -minutesUtcMinusLocal;
+    var sign = offset >= 0 ? "+" : "-";
+    var abs = Math.abs(offset);
+    var hh = String(Math.floor(abs / 60)).padStart(2, "0");
+    var mm = String(abs % 60).padStart(2, "0");
+    return "UTC" + sign + hh + ":" + mm;
+  }
+
+  function isoDateInZone(date, timeZone) {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: timeZone, year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(date); // en-CA => YYYY-MM-DD
+  }
+
+  function partsInZone(date, timeZone) {
+    var parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: timeZone, hour: "2-digit", minute: "2-digit",
+      hourCycle: "h12", hour12: true
+    }).formatToParts(date).reduce(function (acc, p) {
+      acc[p.type] = p.value;
+      return acc;
+    }, {});
+    return {
+      hour: parseInt(parts.hour, 10),
+      minute: parseInt(parts.minute, 10),
+      period: (parts.dayPeriod || "AM").toUpperCase()
+    };
+  }
+
+  /* ---------------------------------------------------------------
+     DOM setup
+  --------------------------------------------------------------- */
+  var hourSelect = document.getElementById("hour");
+  var minuteInput = document.getElementById("minute");
+  var ampmToggle = document.getElementById("ampm-toggle");
+  var zoneSelect = document.getElementById("zone");
+  var dateInput = document.getElementById("date");
+  var useNowBtn = document.getElementById("use-now");
+  var opToggle = document.getElementById("op-toggle");
+  var daysInput = document.getElementById("days");
+  var hoursInput = document.getElementById("hours");
+  var minutesInput = document.getElementById("minutes");
+
+  var readoutTime = document.getElementById("readout-time");
+  var resultDate = document.getElementById("result-date");
+  var resultZone = document.getElementById("result-zone");
+  var dstNote = document.getElementById("dst-note");
+  var chipRow = document.getElementById("zone-chips");
+  var alsoList = document.getElementById("also-list");
+
+  var state = { ampm: "AM", op: "add" };
+  var activeChips = {};
+  CHIP_ZONES.forEach(function (z) { activeChips[z] = (z === "America/Los_Angeles" || z === "Europe/London"); });
+
+  // Populate hour select 1–12
+  for (var h = 1; h <= 12; h++) {
+    var opt = document.createElement("option");
+    opt.value = String(h);
+    opt.textContent = String(h);
+    if (h === 10) opt.selected = true;
+    hourSelect.appendChild(opt);
+  }
+
+  // Populate zone select
+  ZONES.forEach(function (z) {
+    var opt = document.createElement("option");
+    opt.value = z[0];
+    opt.textContent = z[1];
+    if (z[0] === DEFAULT_ZONE) opt.selected = true;
+    zoneSelect.appendChild(opt);
+  });
+
+  // Populate zone chips
+  CHIP_ZONES.forEach(function (z) {
+    var label = ZONES.filter(function (row) { return row[0] === z; })[0];
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip";
+    btn.dataset.zone = z;
+    btn.textContent = label ? label[1].split(" — ")[0] : z;
+    btn.setAttribute("aria-pressed", activeChips[z] ? "true" : "false");
+    btn.addEventListener("click", function () {
+      activeChips[z] = !activeChips[z];
+      btn.setAttribute("aria-pressed", activeChips[z] ? "true" : "false");
+      compute();
+    });
+    chipRow.appendChild(btn);
+  });
+
+  // Default date = today, in the default zone
+  dateInput.value = isoDateInZone(new Date(), DEFAULT_ZONE);
+
+  /* ---------------------------------------------------------------
+     Segmented control wiring
+  --------------------------------------------------------------- */
+  function wireSegmented(container, onSelect) {
+    var buttons = container.querySelectorAll("button");
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        buttons.forEach(function (b) {
+          b.classList.remove("active");
+          b.setAttribute("aria-pressed", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-pressed", "true");
+        onSelect(btn.dataset.value);
+      });
+    });
+  }
+  wireSegmented(ampmToggle, function (v) { state.ampm = v; compute(); });
+  wireSegmented(opToggle, function (v) { state.op = v; compute(); });
+
+  [hourSelect, minuteInput, zoneSelect, dateInput, daysInput, hoursInput, minutesInput].forEach(function (el) {
+    el.addEventListener("input", compute);
+    el.addEventListener("change", compute);
+  });
+
+  useNowBtn.addEventListener("click", function () {
+    var zone = zoneSelect.value;
+    var now = new Date();
+    var p = partsInZone(now, zone);
+    hourSelect.value = String(p.hour === 0 ? 12 : p.hour);
+    minuteInput.value = String(p.minute).padStart(2, "0");
+    state.ampm = p.period.indexOf("PM") !== -1 ? "PM" : "AM";
+    ampmToggle.querySelectorAll("button").forEach(function (b) {
+      var on = b.dataset.value === state.ampm;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    dateInput.value = isoDateInZone(now, zone);
+    compute();
+  });
+
+  /* ---------------------------------------------------------------
+     Compute + render
+  --------------------------------------------------------------- */
+  function clampMinute(v) {
+    var n = parseInt(v, 10);
+    if (isNaN(n)) n = 0;
+    return Math.min(59, Math.max(0, n));
+  }
+  function nonNegInt(v) {
+    var n = parseInt(v, 10);
+    if (isNaN(n) || n < 0) n = 0;
+    return n;
+  }
+
+  function compute() {
+    var zone = zoneSelect.value;
+    var hour12 = parseInt(hourSelect.value, 10);
+    var minute = clampMinute(minuteInput.value);
+    var hour24 = hour12 % 12 + (state.ampm === "PM" ? 12 : 0);
+
+    var dateParts = (dateInput.value || isoDateInZone(new Date(), zone)).split("-").map(Number);
+    var year = dateParts[0], month = dateParts[1] - 1, day = dateParts[2];
+
+    var days = nonNegInt(daysInput.value);
+    var hoursAdj = nonNegInt(hoursInput.value);
+    var minutesAdj = nonNegInt(minutesInput.value);
+    var totalMinutes = days * 1440 + hoursAdj * 60 + minutesAdj;
+    var sign = state.op === "subtract" ? -1 : 1;
+
+    var baseInstant = zonedTimeToUtc(year, month, day, hour24, minute, zone);
+    var resultInstant = new Date(baseInstant.getTime() + sign * totalMinutes * 60000);
+
+    // Render main readout
+    var newTime = formatTime(resultInstant, zone);
+    if (readoutTime.textContent !== newTime) {
+      readoutTime.textContent = newTime;
+      readoutTime.classList.remove("pulse");
+      // Force reflow so the animation can restart.
+      void readoutTime.offsetWidth;
+      readoutTime.classList.add("pulse");
+    }
+    resultDate.textContent = formatLongDate(resultInstant, zone);
+    var abbr = formatZoneAbbr(resultInstant, zone);
+    var offsetLabel = formatUtcOffset(zoneOffsetMinutes(zone, resultInstant));
+    resultZone.textContent = abbr + " · " + offsetLabel;
+
+    // DST crossing note
+    var offsetBefore = zoneOffsetMinutes(zone, baseInstant);
+    var offsetAfter = zoneOffsetMinutes(zone, resultInstant);
+    if (offsetBefore !== offsetAfter && totalMinutes > 0) {
+      var diffMin = (offsetBefore - offsetAfter); // minutes local clock jumps forward when this is positive
+      var direction = diffMin > 0 ? "springs forward" : "falls back";
+      var diffAbs = Math.abs(diffMin);
+      dstNote.hidden = false;
+      dstNote.textContent = "Note: this interval crosses a daylight saving change in " +
+        (ZONES.filter(function (z) { return z[0] === zone; })[0] || [zone, zone])[1] +
+        " — the clock " + direction + " by " + diffAbs + " minutes, so wall-clock and elapsed real time differ.";
+    } else {
+      dstNote.hidden = true;
+    }
+
+    // Also-shown-in list
+    alsoList.innerHTML = "";
+    CHIP_ZONES.forEach(function (z) {
+      if (!activeChips[z]) return;
+      if (z === zone) return;
+      var row = document.createElement("div");
+      row.className = "also-row";
+      var label = ZONES.filter(function (r) { return r[0] === z; })[0];
+      var name = document.createElement("span");
+      name.className = "z-name";
+      name.textContent = label ? label[1].split(" — ")[0] : z;
+      var time = document.createElement("span");
+      time.className = "z-time";
+      time.textContent = formatTime(resultInstant, z) + " " + formatZoneAbbr(resultInstant, z);
+      row.appendChild(name);
+      row.appendChild(time);
+      alsoList.appendChild(row);
+    });
+  }
+
+  compute();
+})();
+</script>
